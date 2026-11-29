@@ -202,13 +202,17 @@ fun EsportsMakerApp(activity: MainActivity) {
                                         MediaItem.fromUri(voice!!)
                                     ).build()
 
-                                    val videoSequence =
-                                        EditedMediaItemSequence.withVideoFrom(clips)
+                                    val videoSequence = EditedMediaItemSequence.Builder(
+    setOf(androidx.media3.common.C.TRACK_TYPE_VIDEO)
+)
+    .addItems(clips)
+    .build()
 
-                                    val audioSequence =
-                                        EditedMediaItemSequence.withAudioFrom(
-                                            listOf(audioItem)
-                                        )
+val audioSequence = EditedMediaItemSequence.Builder(
+    setOf(androidx.media3.common.C.TRACK_TYPE_AUDIO)
+)
+    .addItem(audioItem)
+    .build()
 
                                    val composition = Media3Composition.Builder(
     listOf(videoSequence, audioSequence)
