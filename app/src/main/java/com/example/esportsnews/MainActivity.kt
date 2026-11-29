@@ -6,7 +6,7 @@ package com.example.esportsnews
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.os.Bundle
+import android.os.Looper
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
@@ -185,7 +185,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                             exporting = true
                             status = "Preparing video..."
 
-                            Thread {
+                        
                                 try {
     val clips = media.map { uri ->
         val item = MediaItem.Builder()
@@ -222,8 +222,8 @@ fun EsportsMakerApp(activity: MainActivity) {
     )
 
     val transformer = Transformer.Builder(activity)
-        .addListener(object : Transformer.Listener {
-
+    .setLooper(Looper.getMainLooper())
+    .addListener(object : Transformer.Listener {
             override fun onCompleted(
                 composition: Media3Composition,
                 exportResult: ExportResult
@@ -255,7 +255,7 @@ fun EsportsMakerApp(activity: MainActivity) {
     exporting = false
     status = "Error: ${e.message}"
 }
-                            }.start()
+                        
                         }
                     }
                 },
