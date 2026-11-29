@@ -32,7 +32,7 @@ import androidx.media3.transformer.*
 import androidx.media3.effect.Presentation
 import java.io.File
 import java.io.FileInputStream
-
+import androidx.media3.transformer.Composition as Media3Composition
 private val Bg = Color(0xFF090B10)
 private val Panel = Color(0xFF171B25)
 private val Accent = Color(0xFFFF334F)
@@ -210,7 +210,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                                             listOf(audioItem)
                                         )
 
-                                   val composition = Composition.Builder(
+                                   val composition = Media3Composition.Builder(
     listOf(videoSequence, audioSequence)
 ).build()
 
@@ -226,7 +226,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                                     val transformer = Transformer.Builder(activity)
                                         .addListener(object : Transformer.Listener {
                                             override fun onCompleted(
-                                                composition: Composition,
+                                                composition: Media3Composition,
                                                 exportResult: ExportResult
                                             ) {
                                                 val saved = saveToGallery(activity, outputFile)
@@ -241,7 +241,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                                             }
 
                                             override fun onError(
-                                                composition: Composition,
+                                                composition: Media3Composition,
                                                 exportResult: ExportResult,
                                                 exportException: ExportException
                                             ) {
