@@ -210,10 +210,9 @@ fun EsportsMakerApp(activity: MainActivity) {
                                             listOf(audioItem)
                                         )
 
-                                    val composition = Composition.Builder(
-                                        videoSequence,
-                                        audioSequence
-                                    ).build()
+                                   val composition = Composition.Builder(
+    listOf(videoSequence, audioSequence)
+).build()
 
                                     val outputDir = activity.getExternalFilesDir(
                                         Environment.DIRECTORY_MOVIES
