@@ -187,80 +187,74 @@ fun EsportsMakerApp(activity: MainActivity) {
 
                             Thread {
                                 try {
-                                    val clips = media.map { uri ->
-                                        val item = MediaItem.Builder()
-                                            .setUri(uri)
-                                            .setImageDurationMs(5000)
-                                            .build()
+    val clips = media.map { uri ->
+        val item = MediaItem.Builder()
+            .setUri(uri)
+            .setImageDurationMs(5000)
+            .build()
 
-                                        EditedMediaItem.Builder(item)
-                                            .setFrameRate(30)
-                                            .build()
-                                    }
+        EditedMediaItem.Builder(item)
+            .setFrameRate(30)
+            .build()
+    }
 
-                                    val audioItem = EditedMediaItem.Builder(
-                                        MediaItem.fromUri(voice!!)
-                                    ).build()
+    val audioItem = EditedMediaItem.Builder(
+        MediaItem.fromUri(voice!!)
+    ).build()
 
-                                    val videoSequence = EditedMediaItemSequence.Builder(
-    clips
-).build()
+    val videoSequence =
+        EditedMediaItemSequence.Builder(clips).build()
 
-val audioSequence = EditedMediaItemSequence.Builder(
-    listOf(audioItem)
-).build()
+    val audioSequence =
+        EditedMediaItemSequence.Builder(listOf(audioItem)).build()
 
-                                   val composition = Media3Composition.Builder(
-    listOf(videoSequence, audioSequence)
-).build()
+    val composition = Media3Composition.Builder(
+        listOf(videoSequence, audioSequence)
+    ).build()
 
-                                    val outputDir = activity.getExternalFilesDir(
-                                        Environment.DIRECTORY_MOVIES
-                                    ) ?: activity.cacheDir
+    val outputDir = activity.getExternalFilesDir(
+        Environment.DIRECTORY_MOVIES
+    ) ?: activity.cacheDir
 
-                                    val outputFile = File(
-                                        outputDir,
-                                        "KL_Highlights_${System.currentTimeMillis()}.mp4"
-                                    )
+    val outputFile = File(
+        outputDir,
+        "KL_Highlights_${System.currentTimeMillis()}.mp4"
+    )
 
-                                    val transformer = Transformer.Builder(activity)
-                                        .addListener(object : Transformer.Listener {
-                                            override fun onCompleted(
-                                                composition: Media3Composition,
-                                                exportResult: ExportResult
-                                            ) {
-                                                val saved = saveToGallery(activity, outputFile)
-                                                activity.runOnUiThread {
-                                                    exporting = false
-                                                    status = if (saved) {
-                                                        "Video exported! Check Gallery > Movies > KL Highlights."
-                                                    } else {
-                                                        "Video created at: ${outputFile.absolutePath}"
-                                                    }
-                                                }
-                                            }
+    val transformer = Transformer.Builder(activity)
+        .addListener(object : Transformer.Listener {
 
-                                            override fun onError(
-                                                composition: Media3Composition,
-                                                exportResult: ExportResult,
-                                                exportException: ExportException
-                                            ) {
-                                                activity.runOnUiThread {
-                                                    exporting = false
-                                                    status = "Export failed: ${exportException.message}"
-                                                }
-                                            }
-                                        })
-                                        .build()
+            override fun onCompleted(
+                composition: Media3Composition,
+                exportResult: ExportResult
+            ) {
+                val saved = saveToGallery(activity, outputFile)
 
-                                    transformer.start(composition, outputFile.absolutePath)
+                exporting = false
+                status = if (saved) {
+                    "Video exported! Check Gallery > Movies > KL Highlights."
+                } else {
+                    "Video created at: ${outputFile.absolutePath}"
+                }
+            }
 
-                                } catch (e: Exception) {
-                                    activity.runOnUiThread {
-                                        exporting = false
-                                        status = "Error: ${e.message}"
-                                    }
-                                }
+            override fun onError(
+                composition: Media3Composition,
+                exportResult: ExportResult,
+                exportException: ExportException
+            ) {
+                exporting = false
+                status = "Export failed: ${exportException.message}"
+            }
+        })
+        .build()
+
+    transformer.start(composition, outputFile.absolutePath)
+
+} catch (e: Exception) {
+    exporting = false
+    status = "Error: ${e.message}"
+}
                             }.start()
                         }
                     }
