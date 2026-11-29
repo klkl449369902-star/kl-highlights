@@ -1,9 +1,17 @@
+
+@file:OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.example.esportsnews
 
+import android.content.ContentValues
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +27,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.MediaItem
+import androidx.media3.transformer.*
+import androidx.media3.effect.Presentation
+import java.io.File
+import java.io.FileInputStream
 
 private val Bg = Color(0xFF090B10)
 private val Panel = Color(0xFF171B25)
@@ -28,103 +41,272 @@ private val Muted = Color(0xFF9AA3B2)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { EsportsMakerApp() }
+        setContent { EsportsMakerApp(this) }
+    }
+}
+
+private fun saveToGallery(context: Context, source: File): Boolean {
+    return try {
+        val values = ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, "KL_Highlights_${System.currentTimeMillis()}.mp4")
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                put(MediaStore.Video.Media.RELATIVE_PATH, "Movies/KL Highlights")
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+        }
+
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
+            ?: return false
+
+        resolver.openOutputStream(uri)?.use { output ->
+            FileInputStream(source).use { input ->
+                input.copyTo(output)
+            }
+        } ?: return false
+
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val done = ContentValues().apply {
+                put(MediaStore.Video.Media.IS_PENDING, 0)
+            }
+            resolver.update(uri, done, null, null)
+        }
+
+        true
+    } catch (e: Exception) {
+        false
     }
 }
 
 @Composable
-fun EsportsMakerApp() {
+fun EsportsMakerApp(activity: MainActivity) {
     var headline by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf("KL HIGHLIGHTS") }
     var media by remember { mutableStateOf(listOf<Uri>()) }
     var voice by remember { mutableStateOf<Uri?>(null) }
     var status by remember { mutableStateOf("Add your news assets to begin.") }
-    var showSettings by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
 
-    val mediaPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
-    ) { picked -> media = picked; status = "${picked.size} media file(s) selected." }
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { picked ->
+        media = picked
+        status = "${picked.size} image(s) selected."
+    }
 
-    val audioPicker = androidx.activity.compose.rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { picked -> voice = picked; status = if (picked != null) "Narrator audio selected." else status }
+    val audioPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { picked ->
+        voice = picked
+        if (picked != null) {
+            try {
+                activity.contentResolver.takePersistableUriPermission(
+                    picked,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            status = "Narrator audio selected."
+        }
+    }
 
-    MaterialTheme(colorScheme = darkColorScheme(
-        background = Bg, surface = Panel, primary = Accent, onBackground = Color.White,
-        onSurface = Color.White
-    )) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            background = Bg,
+            surface = Panel,
+            primary = Accent,
+            onBackground = Color.White,
+            onSurface = Color.White
+        )
+    ) {
         Column(
-            Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(18.dp),
+            Modifier
+                .fillMaxSize()
+                .background(Bg)
+                .verticalScroll(rememberScrollState())
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Column {
-                    Text("KL", color = Accent, fontSize = 12.sp, letterSpacing = 3.sp)
-                    Text("HIGHLIGHTS", color = Color.White, fontSize = 26.sp)
-                }
-                IconButton(onClick = { showSettings = !showSettings }) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Color.White)
-                }
+            Column {
+                Text("KL", color = Accent, fontSize = 12.sp, letterSpacing = 3.sp)
+                Text("HIGHLIGHTS", color = Color.White, fontSize = 26.sp)
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text("CREATE NEWS VIDEO", color = Accent, fontSize = 12.sp)
-                    Text("Your story. Your voice. Your style.", color = Color.White, fontSize = 18.sp)
+                    Text("Your story. Your voice. Your style.", color = Color.White)
                     Text("Vertical format • 9:16 • 1080 × 1920", color = Muted, fontSize = 12.sp)
                 }
             }
-            if (showSettings) {
-                OutlinedTextField(value = brand, onValueChange = { brand = it }, label = { Text("Your esports brand name") }, modifier = Modifier.fillMaxWidth())
-            }
+
             OutlinedTextField(
-                value = headline, onValueChange = { headline = it },
-                label = { Text("News headline") }, placeholder = { Text("Enter your esports news headline") },
-                modifier = Modifier.fillMaxWidth(), minLines = 2
+                value = headline,
+                onValueChange = { headline = it },
+                label = { Text("News headline") },
+                modifier = Modifier.fillMaxWidth(),
+                minLines = 2
             )
-            SectionTitle("01  NEWS MEDIA")
-            ActionCard("Upload Images / Videos", "${media.size} file(s) selected", Icons.Default.AddPhotoAlternate) {
-                mediaPicker.launch("*/*")
+
+            SectionTitle("01  NEWS IMAGES")
+            ActionCard(
+                "Upload Images",
+                "${media.size} image(s) selected",
+                Icons.Default.AddPhotoAlternate
+            ) {
+                imagePicker.launch(arrayOf("image/*"))
             }
+
             SectionTitle("02  NARRATOR")
-            ActionCard("Upload Narrator Voice", if (voice == null) "MP3 / WAV / M4A" else "Audio selected", Icons.Default.Mic) {
-                audioPicker.launch("audio/*")
+            ActionCard(
+                "Upload Narrator Voice",
+                if (voice == null) "MP3 / WAV / M4A" else "Audio selected",
+                Icons.Default.Mic
+            ) {
+                audioPicker.launch(arrayOf("audio/*"))
             }
-            SectionTitle("03  VIDEO STYLE")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StyleChip("Slide", true)
-                StyleChip("Zoom", true)
-                StyleChip("Impact FX", true)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StyleChip("Captions", true)
-                StyleChip("News Intro", true)
-                StyleChip("9:16", true)
-            }
+
+            SectionTitle("03  VIDEO SETTINGS")
+            Text("5 seconds per image • 30 FPS • Vertical 9:16", color = Muted, fontSize = 12.sp)
+
             Button(
+                enabled = !exporting,
                 onClick = {
-                    status = when {
-                        headline.isBlank() -> "Please enter a news headline."
-                        media.isEmpty() -> "Please upload at least one image or video."
-                        voice == null -> "Please upload your narrator audio."
-                        else -> "Assets ready. Video rendering engine is the next implementation step."
+                    when {
+                        headline.isBlank() -> status = "Please enter a headline."
+                        media.isEmpty() -> status = "Please select images."
+                        voice == null -> status = "Please select narrator audio."
+                        else -> {
+                            exporting = true
+                            status = "Preparing video..."
+
+                            Thread {
+                                try {
+                                    val clips = media.map { uri ->
+                                        val item = MediaItem.Builder()
+                                            .setUri(uri)
+                                            .setImageDurationMs(5000)
+                                            .build()
+
+                                        EditedMediaItem.Builder(item)
+                                            .setFrameRate(30)
+                                            .build()
+                                    }
+
+                                    val audioItem = EditedMediaItem.Builder(
+                                        MediaItem.fromUri(voice!!)
+                                    ).build()
+
+                                    val videoSequence =
+                                        EditedMediaItemSequence.withVideoFrom(clips)
+
+                                    val audioSequence =
+                                        EditedMediaItemSequence.withAudioFrom(
+                                            listOf(audioItem)
+                                        )
+
+                                    val composition = Composition.Builder(
+                                        videoSequence,
+                                        audioSequence
+                                    ).build()
+
+                                    val outputDir = activity.getExternalFilesDir(
+                                        Environment.DIRECTORY_MOVIES
+                                    ) ?: activity.cacheDir
+
+                                    val outputFile = File(
+                                        outputDir,
+                                        "KL_Highlights_${System.currentTimeMillis()}.mp4"
+                                    )
+
+                                    val transformer = Transformer.Builder(activity)
+                                        .addListener(object : Transformer.Listener {
+                                            override fun onCompleted(
+                                                composition: Composition,
+                                                exportResult: ExportResult
+                                            ) {
+                                                val saved = saveToGallery(activity, outputFile)
+                                                activity.runOnUiThread {
+                                                    exporting = false
+                                                    status = if (saved) {
+                                                        "Video exported! Check Gallery > Movies > KL Highlights."
+                                                    } else {
+                                                        "Video created at: ${outputFile.absolutePath}"
+                                                    }
+                                                }
+                                            }
+
+                                            override fun onError(
+                                                composition: Composition,
+                                                exportResult: ExportResult,
+                                                exportException: ExportException
+                                            ) {
+                                                activity.runOnUiThread {
+                                                    exporting = false
+                                                    status = "Export failed: ${exportException.message}"
+                                                }
+                                            }
+                                        })
+                                        .build()
+
+                                    transformer.start(composition, outputFile.absolutePath)
+
+                                } catch (e: Exception) {
+                                    activity.runOnUiThread {
+                                        exporting = false
+                                        status = "Error: ${e.message}"
+                                    }
+                                }
+                            }.start()
+                        }
                     }
                 },
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Accent),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Default.Movie, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("GENERATE NEWS VIDEO")
+                if (exporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text("RENDERING...")
+                } else {
+                    Icon(Icons.Default.Movie, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("GENERATE NEWS VIDEO")
+                }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(12.dp)) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = Accent)
                     Spacer(Modifier.width(10.dp))
                     Text(status, color = Muted, fontSize = 13.sp)
                 }
             }
-            Text("KL HIGHLIGHTS • MVP 0.1", color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+
+            Text(
+                "KL HIGHLIGHTS • MVP 0.2",
+                color = Muted,
+                fontSize = 10.sp,
+                letterSpacing = 1.5.sp
+            )
         }
     }
 }
@@ -135,9 +317,21 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-fun ActionCard(title: String, subtitle: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+fun ActionCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -146,12 +340,5 @@ fun ActionCard(title: String, subtitle: String, icon: androidx.compose.ui.graphi
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Muted)
         }
-    }
-}
-
-@Composable
-fun StyleChip(label: String, selected: Boolean) {
-    Surface(color = if (selected) Color(0xFF34202A) else Panel, shape = RoundedCornerShape(20.dp)) {
-        Text(label, color = if (selected) Accent else Muted, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp), fontSize = 11.sp)
     }
 }
