@@ -141,7 +141,7 @@ fun EsportsMakerApp(activity: MainActivity) {
     var media by remember { mutableStateOf(listOf<Uri>()) }
     var voice by remember { mutableStateOf<Uri?>(null) }
     var logo by remember { mutableStateOf<Uri?>(null) }
-
+var logoScale by remember { mutableStateOf(1f) }
     var status by remember {
         mutableStateOf("Add your news assets to begin.")
     }
@@ -320,14 +320,26 @@ fun EsportsMakerApp(activity: MainActivity) {
                                 bitmap = logoPreview.asImageBitmap(),
                                 contentDescription = "Logo Preview",
                                 modifier = Modifier
-                                    .width(90.dp)
-                                    .height(65.dp),
+                                    .width(90.dp * logoScale)
+                                    .height(65.dp * logoScale)
                                 contentScale = ContentScale.Fit
                             )
                         }
 
                         Text(
                             "Logo Preview • Top Right • Small",
+                            Text(
+    "LOGO SIZE: ${(logoScale * 100).toInt()}%",
+    color = Color.White,
+    fontSize = 12.sp
+)
+
+Slider(
+    value = logoScale,
+    onValueChange = { logoScale = it },
+    valueRange = 0.5f..2f,
+    steps = 5
+)
                             color = Muted,
                             fontSize = 12.sp
                         )
@@ -440,6 +452,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                                                     0.90f,
                                                     0.90f
                                                 )
+                                                .setScale(logoScale, logoScale)
                                                 .build()
 
                                         val logoOverlay =
