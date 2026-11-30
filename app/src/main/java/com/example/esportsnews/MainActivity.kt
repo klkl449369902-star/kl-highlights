@@ -443,23 +443,23 @@ val clipBuilder =
     EditedMediaItem.Builder(item)
         .setFrameRate(30)
 
-// Random Motion Effect
+
+ // Random Motion Effect for EVERY image
 val motionType = (0..3).random()
 
 val motionEffect = MatrixTransformation { timeUs ->
 
     val progress =
-        (timeUs / 5_000_000f).coerceIn(0f, 1f)
-
+    ((timeUs % 5_000_000L) / 5_000_000f)
     val scale = when (motionType) {
-        0 -> 1f + (0.12f * progress)       // Zoom In
-        1 -> 1.12f - (0.12f * progress)    // Zoom Out
-        else -> 1.12f
+        0 -> 1f + (0.15f * progress)
+        1 -> 1.15f - (0.15f * progress)
+        else -> 1.15f
     }
 
     val translateX = when (motionType) {
-        2 -> 0.08f - (0.16f * progress)    // Pan Left
-        3 -> -0.08f + (0.16f * progress)   // Pan Right
+        2 -> 0.15f - (0.30f * progress)
+        3 -> -0.15f + (0.30f * progress)
         else -> 0f
     }
 
@@ -468,6 +468,7 @@ val motionEffect = MatrixTransformation { timeUs ->
         postTranslate(translateX, 0f)
     }
 }
+
 
 // Apply Motion and Logo
 val videoEffects =
