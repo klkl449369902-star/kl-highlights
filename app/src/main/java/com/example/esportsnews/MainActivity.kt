@@ -2,7 +2,7 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 
 package com.example.esportsnews
-import androidx.media3.common.C
+
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -477,7 +477,7 @@ var logoScale by remember { mutableStateOf(1f) }
                                     clipBuilder.build()
                                 }
 
-                               // Video sequence
+                // Video sequence
 val videoSequence =
     EditedMediaItemSequence.Builder(clips).build()
 
@@ -492,62 +492,11 @@ val audioSequence =
         listOf(audioItem)
     ).build()
 
-// Random transition sound effects
-val soundEffects = listOf(
-    R.raw.whoosh to 650_000L,
-    R.raw.swish to 420_000L,
-    R.raw.soft_hit to 320_000L,
-    R.raw.airy_sweep to 800_000L
-)
-
-val soundSequenceBuilder =
-    EditedMediaItemSequence.Builder(
-        setOf(C.TRACK_TYPE_AUDIO)
-    )
-
-var previousSound = -1
-var gapDuration = 5_000_000L
-
-for (i in 1 until media.size) {
-
-    soundSequenceBuilder.addGap(gapDuration)
-
-    val availableSounds =
-        soundEffects.filter {
-            it.first != previousSound
-        }
-
-    val selectedSound =
-        availableSounds.random()
-
-    previousSound = selectedSound.first
-
-    val soundUri = Uri.parse(
-        "android.resource://${activity.packageName}/${selectedSound.first}"
-    )
-
-    val soundItem =
-        EditedMediaItem.Builder(
-            MediaItem.fromUri(soundUri)
-        ).build()
-
-    soundSequenceBuilder.addItem(soundItem)
-
-    gapDuration =
-        5_000_000L - selectedSound.second
-}
-
-val sequences = mutableListOf(
-    videoSequence,
-    audioSequence
-)
-
-if (media.size > 1) {
-    sequences.add(soundSequenceBuilder.build())
-}
-
+// Create composition
 val composition =
-    Media3Composition.Builder(sequences).build()
+    Media3Composition.Builder(
+        listOf(videoSequence, audioSequence)
+    ).build()
                                 val outputDir =
                                     activity.getExternalFilesDir(
                                         Environment.DIRECTORY_MOVIES
