@@ -522,59 +522,19 @@ val audioSequence =
     ).build()
 
 // Random transition sound effects
-val soundEffects = listOf(
-    R.raw.whoosh to 650_000L,
-    R.raw.swish to 420_000L,
-    R.raw.soft_hit to 320_000L,
-    R.raw.airy_sweep to 800_000L
-)
+val videoSequence =
+    EditedMediaItemSequence.Builder(clips).build()
 
-val soundSequenceBuilder =
-    EditedMediaItemSequence.Builder(
-        setOf(C.TRACK_TYPE_AUDIO)
-    )
+val audioItem =
+    EditedMediaItem.Builder(MediaItem.fromUri(voice!!)).build()
 
-var previousSound = -1
-var gapDuration = 5_000_000L
-
-for (i in 1 until media.size) {
-
-    soundSequenceBuilder.addGap(gapDuration)
-
-    val selectedSound =
-        soundEffects
-            .filter { it.first != previousSound }
-            .random()
-
-    previousSound = selectedSound.first
-
-    val soundUri = Uri.parse(
-        "android.resource://${activity.packageName}/${selectedSound.first}"
-    )
-
-    val soundItem =
-        EditedMediaItem.Builder(
-            MediaItem.fromUri(soundUri)
-        ).build()
-
-    soundSequenceBuilder.addItem(soundItem)
-
-    gapDuration =
-        (5_000_000L - selectedSound.second)
-            .coerceAtLeast(0L)
-}
-
-val sequences = mutableListOf(
-    videoSequence,
-    audioSequence
-)
-
-if (media.size > 1) {
-    sequences.add(soundSequenceBuilder.build())
-}
+val audioSequence =
+    EditedMediaItemSequence.Builder(listOf(audioItem)).build()
 
 val composition =
-    Media3Composition.Builder(sequences).build()
+    Media3Composition.Builder(
+        listOf(videoSequence, audioSequence)
+    ).build()
 
 
 
