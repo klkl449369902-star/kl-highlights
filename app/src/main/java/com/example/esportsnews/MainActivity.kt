@@ -507,19 +507,7 @@ clipBuilder.build()
                                 }
 
                 // Video sequence
-val videoSequence =
-    EditedMediaItemSequence.Builder(clips).build()
 
-// Narrator audio
-val audioItem =
-    EditedMediaItem.Builder(
-        MediaItem.fromUri(voice!!)
-    ).build()
-
-val audioSequence =
-    EditedMediaItemSequence.Builder(
-        listOf(audioItem)
-    ).build()
 
 // Random transition sound effects
 val videoSequence =
