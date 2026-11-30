@@ -2,7 +2,8 @@
 @file:OptIn(androidx.media3.common.util.UnstableApi::class)
 
 package com.example.esportsnews
-
+import android.graphics.Matrix
+import androidx.media3.effect.MatrixTransformation
 import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
@@ -437,44 +438,72 @@ var logoScale by remember { mutableStateOf(1f) }
                                         .setImageDurationMs(5000)
                                         .build()
 
-                                    val clipBuilder =
-                                        EditedMediaItem.Builder(item)
-                                            .setFrameRate(30)
+                                   
+val clipBuilder =
+    EditedMediaItem.Builder(item)
+        .setFrameRate(30)
 
-                                    // Add logo watermark to every image
-                                    if (logoPreview != null) {
+// Random Motion Effect
+val motionType = (0..3).random()
 
-                                        val settings = StaticOverlaySettings.Builder()
-                                                .setOverlayFrameAnchor(
-                                                    1f,
-                                                    1f
-                                                )
-                                                .setBackgroundFrameAnchor(
-                                                    0.90f,
-                                                    0.90f
-                                                )
-                                                .setScale(logoScale, logoScale)
-                                                .build()
+val motionEffect = MatrixTransformation { timeUs ->
 
-                                        val logoOverlay =
-                                            BitmapOverlay.createStaticBitmapOverlay(
-                                                logoPreview,
-                                                settings
-                                            )
+    val progress =
+        (timeUs / 5_000_000f).coerceIn(0f, 1f)
 
-                                        clipBuilder.setEffects(
-                                            Effects(
-                                                emptyList(),
-                                                listOf(
-                                                    OverlayEffect(
-                                                        listOf(logoOverlay)
-                                                    )
-                                                )
-                                            )
-                                        )
-                                    }
+    val scale = when (motionType) {
+        0 -> 1f + (0.12f * progress)       // Zoom In
+        1 -> 1.12f - (0.12f * progress)    // Zoom Out
+        else -> 1.12f
+    }
 
-                                    clipBuilder.build()
+    val translateX = when (motionType) {
+        2 -> 0.08f - (0.16f * progress)    // Pan Left
+        3 -> -0.08f + (0.16f * progress)   // Pan Right
+        else -> 0f
+    }
+
+    Matrix().apply {
+        setScale(scale, scale)
+        postTranslate(translateX, 0f)
+    }
+}
+
+// Apply Motion and Logo
+val videoEffects =
+    mutableListOf<androidx.media3.common.Effect>()
+
+videoEffects.add(motionEffect)
+
+if (logoPreview != null) {
+
+    val settings =
+        StaticOverlaySettings.Builder()
+            .setOverlayFrameAnchor(1f, 1f)
+            .setBackgroundFrameAnchor(0.90f, 0.90f)
+            .setScale(logoScale, logoScale)
+            .build()
+
+    val logoOverlay =
+        BitmapOverlay.createStaticBitmapOverlay(
+            logoPreview,
+            settings
+        )
+
+    videoEffects.add(
+        OverlayEffect(listOf(logoOverlay))
+    )
+}
+
+clipBuilder.setEffects(
+    Effects(
+        emptyList(),
+        videoEffects
+    )
+)
+
+clipBuilder.build()
+
                                 }
 
                 // Video sequence
