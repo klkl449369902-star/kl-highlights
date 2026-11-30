@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.OverlayEffect
-import androidx.media3.effect.OverlaySettings
+import androidx.media3.effect.StaticOverlaySettings
 import androidx.media3.transformer.*
 import androidx.media3.transformer.Composition as Media3Composition
 import java.io.File
@@ -431,7 +431,7 @@ fun EsportsMakerApp(activity: MainActivity) {
                                     // Add logo watermark to every image
                                     if (logoPreview != null) {
 
-                                        val settings = OverlaySettings.Builder()
+                                        val settings = StaticOverlaySettings.Builder()
                                                 .setOverlayFrameAnchor(
                                                     1f,
                                                     1f
