@@ -42,7 +42,7 @@ import androidx.media3.transformer.*
 import androidx.media3.transformer.Composition as Media3Composition
 import java.io.File
 import java.io.FileInputStream
-
+import androidx.media3.common.C
 private val Bg = Color(0xFF090B10)
 private val Panel = Color(0xFF171B25)
 private val Accent = Color(0xFFFF334F)
@@ -521,13 +521,61 @@ val audioSequence =
         listOf(audioItem)
     ).build()
 
-// Create composition
+// Random transition sound effects
+val soundEffects = listOf(
+    R.raw.whoosh to 650_000L,
+    R.raw.swish to 420_000L,
+    R.raw.soft_hit to 320_000L,
+    R.raw.airy_sweep to 800_000L
+)
 
-// Create composition
+val soundSequenceBuilder =
+    EditedMediaItemSequence.Builder(
+        setOf(C.TRACK_TYPE_AUDIO)
+    )
+
+var previousSound = -1
+var gapDuration = 5_000_000L
+
+for (i in 1 until media.size) {
+
+    soundSequenceBuilder.addGap(gapDuration)
+
+    val selectedSound =
+        soundEffects
+            .filter { it.first != previousSound }
+            .random()
+
+    previousSound = selectedSound.first
+
+    val soundUri = Uri.parse(
+        "android.resource://${activity.packageName}/${selectedSound.first}"
+    )
+
+    val soundItem =
+        EditedMediaItem.Builder(
+            MediaItem.fromUri(soundUri)
+        ).build()
+
+    soundSequenceBuilder.addItem(soundItem)
+
+    gapDuration =
+        (5_000_000L - selectedSound.second)
+            .coerceAtLeast(0L)
+}
+
+val sequences = mutableListOf(
+    videoSequence,
+    audioSequence
+)
+
+if (media.size > 1) {
+    sequences.add(soundSequenceBuilder.build())
+}
+
 val composition =
-    Media3Composition.Builder(
-        listOf(videoSequence, audioSequence)
-    ).build()
+    Media3Composition.Builder(sequences).build()
+
 
 
                                 val outputDir =
