@@ -306,44 +306,45 @@ var logoScale by remember { mutableStateOf(1f) }
                     )
 
                     if (logoPreview != null) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .height(100.dp)
-                                .background(
-                                    Bg,
-                                    RoundedCornerShape(12.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                bitmap = logoPreview.asImageBitmap(),
-                                contentDescription = "Logo Preview",
-                                modifier = Modifier
-                                    .width(90.dp * logoScale)
-                                    .height(65.dp * logoScale)
-                                contentScale = ContentScale.Fit
-                            )
-                        }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(100.dp)
+            .background(
+                Bg,
+                RoundedCornerShape(12.dp)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            bitmap = logoPreview.asImageBitmap(),
+            contentDescription = "Logo Preview",
+            modifier = Modifier
+                .width(90.dp * logoScale)
+                .height(65.dp * logoScale),
+            contentScale = ContentScale.Fit
+        )
+    }
 
-                        Text(
-                            "Logo Preview • Top Right • Small",
-                            Text(
-    "LOGO SIZE: ${(logoScale * 100).toInt()}%",
-    color = Color.White,
-    fontSize = 12.sp
-)
+    Text(
+        "LOGO SIZE: ${(logoScale * 100).toInt()}%",
+        color = Color.White,
+        fontSize = 12.sp
+    )
 
-Slider(
-    value = logoScale,
-    onValueChange = { logoScale = it },
-    valueRange = 0.5f..2f,
-    steps = 5
-)
-                            color = Muted,
-                            fontSize = 12.sp
-                        )
-                    } else {
+    Slider(
+        value = logoScale,
+        onValueChange = { logoScale = it },
+        valueRange = 0.5f..2f,
+        steps = 5
+    )
+
+    Text(
+        "Logo Preview • Top Right • Small",
+        color = Muted,
+        fontSize = 12.sp
+    )
+} else {
                         Box(
                             Modifier
                                 .fillMaxWidth()
